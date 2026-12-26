@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="情報セキュリティマネジメント お勉強 App">
+<title>情報セキュリティマネジメント お勉強 App</title>
+<meta name="claude:search" content="情報セキュリティマネジメント試験（SG）の学習用クイズアプリ。科目A・科目Bの問題を分野や難易度で絞って解き、間違えた問題だけを復習できる。フラッシュカードと60問120分の模擬試験つき。">
+<style>
+  :root { --primary:#0369a1; --ok:#15803d; --ng:#b91c1c; --bg:#f1f5f9; --text:#0f172a; --sub:#64748b; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--text);
+         max-width:560px; margin:0 auto; padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+  header { text-align:center; margin-bottom:12px; }
+  h1 { font-size:1.15rem; font-weight:800; }
+  #status { font-size:.72rem; color:var(--sub); margin-top:4px; }
+  #status.err { color:var(--ng); }
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+  select, .chip { font-size:.85rem; padding:8px 10px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; color:var(--text); }
+  select { flex:1; min-width:120px; }
+  .chip { cursor:pointer; }
+  .chip.on { background:var(--primary); color:#fff; border-color:var(--primary); }
+  .meta { display:flex; justify-content:space-between; font-size:.8rem; color:var(--sub); margin-bottom:8px; }
+  .card { background:#fff; border-radius:18px; padding:20px; box-shadow:0 2px 10px rgba(15,23,42,.07); }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .cat, .lv { font-size:.72rem; font-weight:700; padding:2px 10px; border-radius:999px; }
+  .cat { color:var(--primary); background:#e0f2fe; }
+  .sub { font-size:.72rem; font-weight:700; padding:2px 10px; border-radius:999px; color:#334155; background:#e2e8f0; }
+  .fmt { font-size:.72rem; font-weight:700; padding:2px 10px; border-radius:999px; color:#9d174d; background:#fce7f3; }
+  pre.code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.82rem; font-weight:400; line-height:1.55; background:#0f172a; color:#e2e8f0; padding:12px; border-radius:10px; overflow-x:auto; margin:8px 0; white-space:pre; }
+  .links { display:flex; gap:14px; justify-content:center; margin-top:6px; }
+  .links a { font-size:.85rem; font-weight:700; color:var(--primary); text-decoration:none; }
+  .lv1 { color:#1d4ed8; background:#dbeafe; }
+  .lv2 { color:#a16207; background:#fef3c7; }
+  .lv3 { color:#b91c1c; background:#fee2e2; }
+  .q { font-size:1.05rem; font-weight:700; line-height:1.6; margin-bottom:16px; white-space:pre-wrap; }
+  .choice { display:block; width:100%; text-align:left; font-size:.95rem; line-height:1.5; padding:12px 14px; margin-bottom:8px;
+            border:1.5px solid #cbd5e1; border-radius:12px; background:#fff; color:var(--text); cursor:pointer; }
+  .choice:disabled { cursor:default; }
+  .choice.sel { border-color:var(--primary); background:#f0f9ff; font-weight:700; }
+  .tapnote { text-align:center; font-size:.75rem; color:var(--sub); margin-top:6px; min-height:1em; }
+  .exp.tap { cursor:pointer; }
+  .exp .go { display:block; text-align:right; margin-top:8px; font-weight:700; color:var(--primary); }
+  .choice.correct { border-color:var(--ok); background:#dcfce7; }
+  .choice.wrong { border-color:var(--ng); background:#fee2e2; }
+  .exp { display:none; margin-top:12px; padding:12px 14px; border-radius:12px; background:#f8fafc; font-size:.88rem; line-height:1.6; }
+  .exp.show { display:block; }
+  .exp b.head { display:block; margin-bottom:4px; }
+  .nav { display:flex; gap:10px; margin-top:14px; }
+  .btn { flex:1; padding:13px; border:none; border-radius:14px; font-size:.95rem; font-weight:700; cursor:pointer; }
+  .btn-prev { background:#e2e8f0; color:#334155; }
+  .btn-next { background:var(--primary); color:#fff; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .summary { text-align:center; font-size:.78rem; color:var(--sub); margin-top:12px; }
+  .result { text-align:center; padding:12px 0; }
+  .result .big { font-size:2rem; font-weight:800; margin:8px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>情報セキュリティマネジメント お勉強 App</h1>
+  <div id="status">読み込み中…</div>
+  <div class="links"><a href="cards.html">📇 フラッシュカード</a><a href="mock.html">🎯 模擬試験（60問・120分）</a></div>
+</header>
+
+<div class="filters">
+  <select id="lvSel" aria-label="難易度"></select>
+  <select id="kindSel" aria-label="出典"></select>
+  <select id="catSel" aria-label="分野"></select>
+  <select id="subSel" aria-label="中分類"></select>
+  <select id="fmtSel" aria-label="形式"></select>
+  <button class="chip" id="ngBtn">間違いのみ</button>
+  <button class="chip" id="shufBtn">問題シャッフル</button>
+  <button class="chip on" id="cshufBtn">選択肢シャッフル</button>
+</div>
+
+<div class="meta"><span id="counter">- / -</span><span id="score"></span></div>
+<div class="card" id="card"></div>
+<div class="nav">
+  <button class="btn btn-prev" id="prevBtn">← 前へ</button>
+  <button class="btn btn-next" id="nextBtn">次へ →</button>
+</div>
+<div class="summary" id="summary"></div>
+<div class="summary"><button class="chip" id="resetBtn">学習記録をリセット</button></div>
+
+<script>
+async function fetchRetry(u){let e;for(let i=0;i<3;i++){try{return await fetch(u);}catch(x){e=x;await new Promise(r=>setTimeout(r,800));}}throw e;}
+// ★ スプレッドシートを「ウェブに公開」したCSVのURLをここに貼る（空なら questions.csv を読む）
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQHU5_qoNfnl8KSZeRV1CSd4su3_4Pn9-fGkzeW7sJy3PB9xv1mLsO9a9-kdkSDd_KHxKIZvCgcMGs9/pub?gid=0&single=true&output=csv';
+const LOCAL_CSV = 'questions.csv';
+const CACHE_KEY = 'sg_csv_cache_v1';
+const REC_KEY = 'sg_records_v1';
+const LV_LABEL = { 1: '基本', 2: '標準', 3: '難関' };
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LABEL = [...'アイウエオカキクケコ'];
+const md = (s) => esc(s).replace(/```\n?([\s\S]*?)\n?```/g, '<pre class="code">$1</pre>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+let all = [], list = [], idx = 0, rec = {}, onlyNg = false, shuffleOn = false, choiceShuffle = true;
+let ans = {}, orders = {}, pending = null;
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c;
+    } else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(cur); cur = ''; rows.push(row); row = [];
+    } else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+
+function findCol(h, names) { for (const n of names) { const i = h.indexOf(n); if (i >= 0) return i; } return -1; }
+
+function toAnswer(s) {
+  s = String(s || '').trim().replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  let k = '①②③④⑤⑥⑦⑧⑨⑩'.indexOf(s.charAt(0)); if (k >= 0) return k + 1;
+  k = 'アイウエオカキクケコ'.indexOf(s.charAt(0)); if (k >= 0) return k + 1;
+  return parseInt(s, 10);
+}
+
+// 見出し名で列を探すので、列の追加・並べ替えをしても動く（出典・確認メモなどは無視）
+function parseQuestions(text) {
+  const rows = parseCSV(text);
+  if (!rows.length) return { list: [], skipped: 0 };
+  const h = rows[0].map((x) => x.trim());
+  const col = {
+    no: findCol(h, ['No', 'NO', 'no', '番号', 'ID']),
+    lv: findCol(h, ['難易度', 'レベル']),
+    cat: findCol(h, ['分野', 'カテゴリ']),
+    sub: findCol(h, ['中分類']),
+    fmt: findCol(h, ['形式']),
+    q: findCol(h, ['問題文', '問題']),
+    c: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => findCol(h, ['選択肢' + n, '選択' + n])),
+    ans: findCol(h, ['正解', '答え']),
+    exp: findCol(h, ['解説']),
+    src: findCol(h, ['出典'])
+  };
+  if (col.q < 0 || col.ans < 0) throw new Error('見出し行に「問題文」「正解」の列が見つかりません');
+  const get = (r, i) => (i >= 0 ? (r[i] || '').trim() : '');
+  let skipped = 0;
+  const out = [];
+  rows.slice(1).forEach((r) => {
+    if (!r.some((x) => (x || '').trim() !== '')) return;
+    const q = get(r, col.q);
+    const choices = col.c.map((i) => get(r, i).replace(/^[①-⑩アイウエオカキクケコ][\s．.　]+/, ''));
+    while (choices.length && !choices[choices.length - 1]) choices.pop();
+    const a = toAnswer(get(r, col.ans));
+    if (!q || choices.length < 2 || !choices.every(Boolean) || !(a >= 1 && a <= choices.length)) { skipped++; return; }
+    const no = get(r, col.no);
+    out.push({ id: no ? 'n' + no : 'q' + q, no, lv: parseInt(get(r, col.lv), 10) || 0,
+               cat: get(r, col.cat) || '未分類', sub: get(r, col.sub) || '未分類', fmt: get(r, col.fmt) || '小問',
+               q, choices, ans: a, exp: get(r, col.exp), src: get(r, col.src) });
+  });
+  return { list: out, skipped };
+}
+
+function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
+
+async function load() {
+  const url = SHEET_CSV_URL ? SHEET_CSV_URL + (SHEET_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now() : LOCAL_CSV;
+  try {
+    const res = await fetchRetry(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const text = await res.text();
+    const p = parseQuestions(text);
+    if (!p.list.length) throw new Error('問題が0件でした');
+    safeSet(CACHE_KEY, text);
+    setStatus((SHEET_CSV_URL ? 'スプレッドシートから' : 'questions.csvから') + p.list.length + '問を読み込みました' +
+              (p.skipped ? '（形式エラーで読み飛ばした行: ' + p.skipped + '）' : ''), p.skipped > 0);
+    start(p.list);
+  } catch (e) {
+    const cached = safeGet(CACHE_KEY);
+    if (cached) {
+      try {
+        const p = parseQuestions(cached);
+        if (p.list.length) { setStatus('オフライン：前回取得した' + p.list.length + '問を表示中'); start(p.list); return; }
+      } catch (e2) {}
+    }
+    setStatus('読み込みに失敗しました: ' + e.message + '（公開したURLから開いてください）', true);
+    $('card').innerHTML = '<div class="q">データを読み込めません</div>';
+  }
+}
+
+function start(qs) {
+  all = qs;
+  try { rec = JSON.parse(safeGet(REC_KEY) || '{}'); } catch (e) { rec = {}; }
+  const lvs = [...new Set(all.map((x) => x.lv))].filter((n) => n > 0).sort((a, b) => a - b);
+  $('lvSel').innerHTML = '<option value="all">すべての難易度</option>' +
+    lvs.map((n) => '<option value="' + n + '">難易度' + n + (LV_LABEL[n] ? '（' + LV_LABEL[n] + '）' : '') + '</option>').join('');
+  const kinds = ['過去問', 'オリジナル'].filter((k) => all.some((x) => srcKind(x) === k));
+  $('kindSel').innerHTML = '<option value="all">過去問＋オリジナル</option>' + kinds.map((k) => '<option value="' + k + '">' + k + 'のみ</option>').join('');
+  const cats = ['科目A', '科目B'].filter((c) => all.some((x) => x.cat === c));
+  all.forEach((x) => { if (!cats.includes(x.cat)) cats.push(x.cat); });
+  $('catSel').innerHTML = '<option value="all">すべての分野</option>' + cats.map((s) => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+  fillSub();
+  const fmts = [...new Set(all.map((x) => x.fmt))];
+  $('fmtSel').innerHTML = '<option value="all">すべての形式</option>' + fmts.map((s) => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+  rebuild();
+}
+
+// 出典に「公開問題」「過去問」を含むものを過去問、それ以外をオリジナルとして扱う
+function srcKind(x) { return /公開問題|過去問|サンプル問題/.test(x.src || '') ? '過去問' : 'オリジナル'; }
+
+function fillSub() {
+  const c = $('catSel').value;
+  const subs = [...new Set(all.filter((x) => c === 'all' || x.cat === c).map((x) => x.sub))];
+  $('subSel').innerHTML = '<option value="all">すべての中分類</option>' + subs.map((s) => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('');
+}
+
+function shuffleArr(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// 選択肢が5つ以上の問題（科目Bの組合せ）は、本番と同じく並び順を固定する
+function getOrder(it) {
+  if (!orders[it.id]) { const o = it.choices.map((_, i) => i); if (choiceShuffle && o.length <= 4) shuffleArr(o); orders[it.id] = o; }
+  return orders[it.id];
+}
+
+function rebuild() {
+  const lv = $('lvSel').value, kd = $('kindSel').value, c = $('catSel').value, sb = $('subSel').value, f = $('fmtSel').value;
+  list = all.filter((x) => (lv === 'all' || x.lv === parseInt(lv, 10)) && (kd === 'all' || srcKind(x) === kd) && (c === 'all' || x.cat === c) && (sb === 'all' || x.sub === sb) && (f === 'all' || x.fmt === f) && (!onlyNg || rec[x.id] === 'ng'));
+  if (shuffleOn) shuffleArr(list);
+  idx = 0; ans = {}; orders = {};
+  // 順番どおり（シャッフルなし・間違いのみでもない）のときは、まだ解いていない最初の問題から再開する
+  if (!shuffleOn && !onlyNg) { const f = list.findIndex((x) => !rec[x.id]); if (f > 0) idx = f; }
+  render();
+}
+
+function updateScore() {
+  let done = 0, ok = 0;
+  for (const k in ans) { done++; if (ans[k].ok) ok++; }
+  $('score').textContent = done ? '今回 ' + ok + ' / ' + done + ' 正解' : '';
+}
+
+function setNextLabel() { $('nextBtn').textContent = idx === list.length - 1 ? '結果を見る' : '次へ →'; }
+
+function render() {
+  updateSummary();
+  if (!list.length) {
+    $('counter').textContent = '0 / 0'; $('score').textContent = '';
+    $('card').innerHTML = '<div class="q">' + (onlyNg ? '間違えた問題はありません 🎉' : '該当する問題がありません') + '</div>';
+    $('prevBtn').disabled = true; $('nextBtn').disabled = true; return;
+  }
+  if (idx >= list.length) { renderResult(); return; }
+  const it = list[idx], order = getOrder(it);
+  $('counter').textContent = (idx + 1) + ' / ' + list.length;
+  updateScore();
+  $('prevBtn').disabled = idx === 0;
+  $('card').innerHTML =
+    '<div class="tags"><span class="cat">' + esc(it.cat) + '</span><span class="sub">' + esc(it.sub) + '</span>' +
+    (it.fmt !== '小問' ? '<span class="fmt">' + esc(it.fmt) + '</span>' : '') +
+    (it.lv ? '<span class="lv lv' + it.lv + '">' + (LV_LABEL[it.lv] || '難易度' + it.lv) + '</span>' : '') + '</div>' +
+    '<div class="q">' + md(it.q) + '</div>' +
+    order.map((oi, pos) => '<button class="choice" data-o="' + oi + '">' + LABEL[pos] + '　' + esc(it.choices[oi]) + '</button>').join('') +
+    '<div class="tapnote" id="tapnote">' + (ans[it.id] ? '' : '選択肢をタップ → もう一度タップで確定') + '</div>' +
+    '<div class="exp" id="exp"></div>';
+  pending = null;
+  document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => pick(b)));
+  if (ans[it.id]) showResult(it); else { $('nextBtn').disabled = true; setNextLabel(); }
+}
+
+// 1回目のタップで選択、同じ選択肢をもう一度タップで確定
+function pick(b) {
+  const it = list[idx]; if (ans[it.id]) return;
+  const o = parseInt(b.dataset.o, 10);
+  if (pending === o) { answer(o); return; }
+  pending = o;
+  document.querySelectorAll('.choice').forEach((x) => x.classList.toggle('sel', x === b));
+  $('tapnote').textContent = 'もう一度タップで確定';
+}
+
+function goNext() { if (idx < list.length) { idx++; render(); window.scrollTo(0, 0); } }
+
+function answer(o) {
+  const it = list[idx];
+  if (ans[it.id]) return;
+  const ok = o + 1 === it.ans;
+  ans[it.id] = { o, ok };
+  rec[it.id] = ok ? 'ok' : 'ng';
+  safeSet(REC_KEY, JSON.stringify(rec));
+  showResult(it);
+  updateScore();
+  updateSummary();
+}
+
+function showResult(it) {
+  const a = ans[it.id], order = getOrder(it), correct = it.ans - 1;
+  document.querySelectorAll('.choice').forEach((b) => {
+    const o = parseInt(b.dataset.o, 10);
+    b.disabled = true;
+    if (o === correct) b.classList.add('correct'); else if (o === a.o) b.classList.add('wrong');
+  });
+  const e = $('exp');
+  e.innerHTML = '<b class="head">' + (a.ok ? '⭕ 正解！' : '❌ 不正解（正解は ' + LABEL[order.indexOf(correct)] + '）') + '</b>' + md(it.exp || '') +
+    '<span class="go">' + (idx === list.length - 1 ? 'タップで結果を見る →' : 'タップで次へ →') + '</span>';
+  e.classList.add('show', 'tap');
+  e.onclick = goNext;
+  document.querySelectorAll('.choice').forEach((x) => x.classList.remove('sel'));
+  const tn = $('tapnote'); if (tn) tn.textContent = '';
+  $('nextBtn').disabled = false;
+  setNextLabel();
+}
+
+function renderResult() {
+  let done = 0, ok = 0;
+  for (const k in ans) { done++; if (ans[k].ok) ok++; }
+  const pct = done ? Math.round((ok / done) * 100) : 0;
+  $('counter').textContent = list.length + ' / ' + list.length;
+  $('card').innerHTML = '<div class="result"><div>今回の結果</div><div class="big">' + ok + ' / ' + done + '（' + pct + '%）</div>' +
+    '<div style="font-size:.85rem;color:#64748b">「間違いのみ」で復習できます</div></div>';
+  $('prevBtn').disabled = false; $('nextBtn').disabled = true; $('nextBtn').textContent = '次へ →';
+}
+
+function updateSummary() {
+  const ok = all.filter((x) => rec[x.id] === 'ok').length;
+  const ng = all.filter((x) => rec[x.id] === 'ng').length;
+  $('summary').textContent = '累計：正解済み ' + ok + ' ／ 要復習 ' + ng + ' ／ 全 ' + all.length + '問';
+}
+
+$('nextBtn').addEventListener('click', () => { idx++; render(); });
+$('prevBtn').addEventListener('click', () => { if (idx > 0) { idx--; render(); } });
+$('catSel').addEventListener('change', () => { fillSub(); rebuild(); });
+$('subSel').addEventListener('change', rebuild);
+$('lvSel').addEventListener('change', rebuild);
+$('kindSel').addEventListener('change', rebuild);
+$('fmtSel').addEventListener('change', rebuild);
+$('ngBtn').addEventListener('click', () => { onlyNg = !onlyNg; $('ngBtn').classList.toggle('on', onlyNg); rebuild(); });
+$('shufBtn').addEventListener('click', () => { shuffleOn = !shuffleOn; $('shufBtn').classList.toggle('on', shuffleOn); rebuild(); });
+$('cshufBtn').addEventListener('click', () => { choiceShuffle = !choiceShuffle; $('cshufBtn').classList.toggle('on', choiceShuffle); rebuild(); });
+function twoTap(btn, label, fn) { if (btn.dataset.arm) { delete btn.dataset.arm; btn.textContent = label; fn(); return; } btn.dataset.arm = '1'; btn.textContent = 'もう一度タップで確定'; setTimeout(() => { if (btn.dataset.arm) { delete btn.dataset.arm; btn.textContent = label; } }, 4000); }
+$('resetBtn').addEventListener('click', (e) => twoTap(e.currentTarget, '学習記録をリセット', () => { rec = {}; safeSet(REC_KEY, '{}'); rebuild(); }));
+
+load();
+</script>
+</body>
+</html>

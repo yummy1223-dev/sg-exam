@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SG 模擬試験">
+<title>SG 模擬試験</title>
+<meta name="claude:search" content="情報セキュリティマネジメント試験の模擬試験。科目A48問と科目B12問を120分で解き、終了後に科目別の正答率と解説を確認する。">
+<style>
+  :root { --primary:#0369a1; --ok:#15803d; --ng:#b91c1c; --bg:#f1f5f9; --text:#0f172a; --sub:#64748b; --flag:#d97706; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--text);
+         max-width:560px; margin:0 auto; padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+  header { text-align:center; margin-bottom:12px; }
+  h1 { font-size:1.15rem; font-weight:800; }
+  #status { font-size:.72rem; color:var(--sub); margin-top:4px; }
+  #status.err { color:var(--ng); }
+  .toplink { display:inline-block; font-size:.8rem; color:var(--primary); margin-top:6px; text-decoration:none; font-weight:700; }
+  .card { background:#fff; border-radius:18px; padding:20px; box-shadow:0 2px 10px rgba(15,23,42,.07); }
+  .info { font-size:.9rem; line-height:1.8; }
+  .info table { width:100%; border-collapse:collapse; margin:10px 0; font-size:.85rem; }
+  .info td { padding:6px 8px; border-bottom:1px solid #e2e8f0; }
+  .info td:last-child { text-align:right; font-weight:700; }
+  .btn { display:block; width:100%; padding:13px; border:none; border-radius:14px; font-size:.95rem; font-weight:700; cursor:pointer; margin-top:10px; }
+  .btn-main { background:var(--primary); color:#fff; }
+  .btn-sub { background:#e2e8f0; color:#334155; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .bar { position:sticky; top:0; z-index:5; background:var(--bg); padding:6px 0 8px; display:flex; justify-content:space-between; align-items:center; font-size:.85rem; }
+  #timer { font-weight:800; font-variant-numeric:tabular-nums; }
+  #timer.low { color:var(--ng); }
+  .tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .tag { font-size:.72rem; font-weight:700; padding:2px 10px; border-radius:999px; color:var(--primary); background:#e0f2fe; }
+  .q { font-size:1rem; font-weight:700; line-height:1.65; margin-bottom:16px; white-space:pre-wrap; }
+  pre.code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.82rem; font-weight:400; line-height:1.55; background:#0f172a; color:#e2e8f0; padding:12px; border-radius:10px; overflow-x:auto; margin:8px 0; white-space:pre; }
+  .choice { display:block; width:100%; text-align:left; font-size:.95rem; line-height:1.5; padding:12px 14px; margin-bottom:8px;
+            border:1.5px solid #cbd5e1; border-radius:12px; background:#fff; color:var(--text); cursor:pointer; }
+  .choice.sel { border-color:var(--primary); background:#f0f9ff; font-weight:700; }
+  .choice.correct { border-color:var(--ok); background:#dcfce7; }
+  .choice.wrong { border-color:var(--ng); background:#fee2e2; }
+  .nav { display:flex; gap:8px; margin-top:12px; }
+  .nav .btn { margin-top:0; }
+  .flagbtn { background:#fff7ed; color:var(--flag); border:1.5px solid #fed7aa; }
+  .flagbtn.on { background:var(--flag); color:#fff; }
+  .grid { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; margin-top:14px; }
+  .grid button { font-size:.68rem; padding:6px 0; border-radius:6px; border:1px solid #cbd5e1; background:#fff; color:var(--sub); cursor:pointer; }
+  .grid button.done { background:#bae6fd; color:#0c4a6e; border-color:#7dd3fc; }
+  .grid button.flag { box-shadow:inset 0 -3px 0 var(--flag); }
+  .grid button.cur { outline:2px solid var(--primary); }
+  .legend { font-size:.72rem; color:var(--sub); margin-top:6px; text-align:center; }
+  .big { font-size:2.2rem; font-weight:800; text-align:center; margin:4px 0; }
+  .pass { text-align:center; font-weight:800; font-size:1.1rem; }
+  .pass.ok { color:var(--ok); } .pass.ng { color:var(--ng); }
+  .meter { height:10px; background:#e2e8f0; border-radius:99px; overflow:hidden; margin:4px 0 2px; position:relative; }
+  .meter i { display:block; height:100%; background:var(--primary); }
+  .meter i.bad { background:var(--ng); }
+  .row { margin-top:12px; font-size:.85rem; }
+  .row .lab { display:flex; justify-content:space-between; }
+  .note { font-size:.75rem; color:var(--sub); line-height:1.6; margin-top:12px; }
+  .review { margin-top:14px; }
+  .review details { background:#fff; border-radius:14px; padding:12px 14px; margin-bottom:8px; box-shadow:0 1px 4px rgba(15,23,42,.06); }
+  .review summary { font-size:.88rem; font-weight:700; cursor:pointer; line-height:1.5; }
+  .review .exp { font-size:.85rem; line-height:1.65; margin-top:8px; padding:10px; background:#f8fafc; border-radius:10px; }
+  select { font-size:.9rem; padding:10px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; width:100%; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎯 SG 模擬試験</h1>
+  <div id="status">読み込み中…</div>
+  <a class="toplink" href="./">← クイズへ戻る</a>
+</header>
+<div id="app"></div>
+
+<script>
+async function fetchRetry(u){let e;for(let i=0;i<3;i++){try{return await fetch(u);}catch(x){e=x;await new Promise(r=>setTimeout(r,800));}}throw e;}
+// ★ index.html と同じURLを貼る（空なら questions.csv を読む）
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQHU5_qoNfnl8KSZeRV1CSd4su3_4Pn9-fGkzeW7sJy3PB9xv1mLsO9a9-kdkSDd_KHxKIZvCgcMGs9/pub?gid=0&single=true&output=csv';
+const LOCAL_CSV = 'questions.csv';
+const CACHE_KEY = 'sg_csv_cache_v1';      // クイズ画面と共通
+const REC_KEY = 'sg_records_v1';          // クイズ画面と共通（「間違いのみ」に反映）
+const RUN_KEY = 'sg_mock_run_v1';         // 受験中データ（リロードしても再開）
+const HIST_KEY = 'sg_mock_history_v1';
+const CATS = ['科目A', '科目B'];
+// sub は科目Aの中分類ごとの目安（公式の配分は非公開なので、このアプリ独自の設定）
+const PLAN = { full: { n: [48, 12], min: 120, label: '本番形式（60問・120分）', sub: { '情報セキュリティ全般': 12, '情報セキュリティ管理': 9, '情報セキュリティ対策': 11, '関連法規': 7, '関連分野': 9 } },
+               half: { n: [24, 6], min: 60, label: 'ハーフ（30問・60分）', sub: { '情報セキュリティ全般': 6, '情報セキュリティ管理': 4, '情報セキュリティ対策': 6, '関連法規': 4, '関連分野': 4 } } };
+const LABEL = [...'アイウエオカキクケコ'];
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md = (s) => esc(s).replace(/```\n?([\s\S]*?)\n?```/g, '<pre class="code">$1</pre>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function safeDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  text = text.replace(/^﻿/, '');
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cur); cur = ''; rows.push(row); row = []; }
+    else cur += c;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+function findCol(h, names) { for (const n of names) { const i = h.indexOf(n); if (i >= 0) return i; } return -1; }
+function toAnswer(s) {
+  s = String(s || '').trim().replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  let k = '①②③④⑤⑥⑦⑧⑨⑩'.indexOf(s.charAt(0)); if (k >= 0) return k + 1;
+  k = 'アイウエオカキクケコ'.indexOf(s.charAt(0)); if (k >= 0) return k + 1;
+  return parseInt(s, 10);
+}
+function parseQuestions(text) {
+  const rows = parseCSV(text); if (!rows.length) return [];
+  const h = rows[0].map((x) => x.trim());
+  const col = { no: findCol(h, ['No', 'NO', 'no', '番号', 'ID']), cat: findCol(h, ['分野', 'カテゴリ']), sub: findCol(h, ['中分類']),
+    fmt: findCol(h, ['形式']), q: findCol(h, ['問題文', '問題']), c: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => findCol(h, ['選択肢' + n, '選択' + n])),
+    ans: findCol(h, ['正解', '答え']), exp: findCol(h, ['解説']) };
+  if (col.q < 0 || col.ans < 0) throw new Error('見出し行に「問題文」「正解」の列が見つかりません');
+  const get = (r, i) => (i >= 0 ? (r[i] || '').trim() : '');
+  const out = [];
+  rows.slice(1).forEach((r) => {
+    const q = get(r, col.q); if (!q) return;
+    const choices = col.c.map((i) => get(r, i).replace(/^[①-⑩アイウエオカキクケコ][\s．.　]+/, ''));
+    while (choices.length && !choices[choices.length - 1]) choices.pop();
+    const a = toAnswer(get(r, col.ans));
+    if (choices.length < 2 || !choices.every(Boolean) || !(a >= 1 && a <= choices.length)) return;
+    const no = get(r, col.no);
+    out.push({ id: no ? 'n' + no : 'q' + q, cat: get(r, col.cat), sub: get(r, col.sub), fmt: get(r, col.fmt) || '小問',
+               q, choices, ans: a, exp: get(r, col.exp) });
+  });
+  return out;
+}
+function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
+
+let all = [], byId = {}, run = null, timerId = null;
+
+async function load() {
+  const url = SHEET_CSV_URL ? SHEET_CSV_URL + (SHEET_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now() : LOCAL_CSV;
+  let text = null;
+  try { const res = await fetchRetry(url); if (!res.ok) throw new Error('HTTP ' + res.status); text = await res.text(); safeSet(CACHE_KEY, text); }
+  catch (e) { text = safeGet(CACHE_KEY); if (!text) { setStatus('読み込みに失敗しました: ' + e.message, true); return; } }
+  try { all = parseQuestions(text); } catch (e) { setStatus(e.message, true); return; }
+  all.forEach((x) => (byId[x.id] = x));
+  setStatus('問題プール ' + all.length + '問（' + CATS.map((c) => c + ' ' + all.filter((x) => x.cat === c).length).join('／') + '）');
+  try { run = JSON.parse(safeGet(RUN_KEY) || 'null'); } catch (e) { run = null; }
+  if (run && run.ids.every((id) => byId[id]) && !run.done) { startTimer(); renderQ(); } else { run = null; renderStart(); }
+}
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+function buildExam(planKey) {
+  const plan = PLAN[planKey], ids = [];
+  CATS.forEach((c, ci) => {
+    const pool = shuffle(all.filter((x) => x.cat === c)), got = [], used = new Set();
+    const take = (list, n) => { for (const x of list) { if (n <= 0 || got.length >= plan.n[ci]) break; if (!used.has(x.id)) { used.add(x.id); got.push(x.id); n--; } } };
+    if (c === '科目A') Object.entries(plan.sub).forEach(([s, n]) => take(pool.filter((x) => x.sub === s), n));
+    take(pool, plan.n[ci]); // 足りない分は同じ科目のほかの分野から補う
+    ids.push(...shuffle(got)); // 科目A → 科目B の順
+  });
+  // 選択肢が5つ以上の問題は並び順を固定する
+  const orders = {}; ids.forEach((id) => { const o = byId[id].choices.map((_, i) => i); orders[id] = o.length <= 4 ? shuffle(o) : o; });
+  return { plan: planKey, ids, orders, ans: {}, flag: {}, cur: 0, endAt: Date.now() + plan.min * 60000, done: false };
+}
+
+function save() { safeSet(RUN_KEY, JSON.stringify(run)); }
+
+function renderStart() {
+  let hist = []; try { hist = JSON.parse(safeGet(HIST_KEY) || '[]'); } catch (e) {}
+  $('app').innerHTML = '<div class="card info">' +
+    '<b>本番と同じ条件で解く模擬試験です。</b><br>多肢選択式・途中で答えは表示されません。終了後に科目別の評価と解説が出ます。' +
+    '<table><tr><td>科目A（知識）</td><td>48問</td></tr><tr><td>科目B（事例）</td><td>12問</td></tr>' +
+    '<tr><td>試験時間</td><td>120分</td></tr><tr><td>合格基準</td><td>総合600点以上（科目別の足切りなし）</td></tr></table>' +
+    '<select id="planSel">' + Object.entries(PLAN).map(([k, p]) => '<option value="' + k + '">' + p.label + '</option>').join('') + '</select>' +
+    '<button class="btn btn-main" id="goBtn">試験を開始する</button>' +
+    '<div class="note">※問題プールが足りない分野は、ある分だけ出題されます。リロードしても途中から再開できます。</div>' +
+    (hist.length ? '<div class="row"><b>これまでの結果</b><br>' + hist.slice(-5).reverse().map((h) =>
+      esc(h.date) + '　' + h.total + '点（A' + h.s[0] + '／B' + h.s[1] + '）' + (h.pass ? ' ⭕' : ' ❌')).join('<br>') + '</div>' : '') +
+    '</div>';
+  $('goBtn').onclick = () => { run = buildExam($('planSel').value); save(); startTimer(); renderQ(); window.scrollTo(0, 0); };
+}
+
+function fmtTime(ms) { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function startTimer() {
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    const left = run.endAt - Date.now(), t = $('timer');
+    if (t) { t.textContent = '残り ' + fmtTime(left); t.classList.toggle('low', left < 10 * 60000); }
+    if (left <= 0) { clearInterval(timerId); finish(); }
+  }, 1000);
+}
+
+function renderQ() {
+  const i = run.cur, id = run.ids[i], it = byId[id], order = run.orders[id], sel = run.ans[id];
+  const answered = Object.keys(run.ans).length;
+  $('app').innerHTML =
+    '<div class="bar"><span>問' + (i + 1) + ' / ' + run.ids.length + '　<span style="color:var(--sub)">解答済 ' + answered + '</span></span><span id="timer">残り ' + fmtTime(run.endAt - Date.now()) + '</span></div>' +
+    '<div class="card"><div class="tags"><span class="tag">' + esc(it.cat) + '</span>' + '</div>' +
+    '<div class="q">' + md(it.q) + '</div>' +
+    order.map((oi, pos) => '<button class="choice' + (sel === oi ? ' sel' : '') + '" data-o="' + oi + '">' + LABEL[pos] + '　' + esc(it.choices[oi]) + '</button>').join('') +
+    '<div style="text-align:center;font-size:.75rem;color:var(--sub)">' + (sel === undefined ? '選択肢をタップで解答' : (i < run.ids.length - 1 ? '選んだ選択肢をもう一度タップで次へ' : '最後の問題です')) + '</div>' +
+    '</div>' +
+    '<div class="nav"><button class="btn btn-sub" id="pv"' + (i === 0 ? ' disabled' : '') + '>← 前へ</button>' +
+    '<button class="btn flagbtn' + (run.flag[id] ? ' on' : '') + '" id="fl">🚩 見直し</button>' +
+    '<button class="btn btn-main" id="nx"' + (i === run.ids.length - 1 ? ' disabled' : '') + '>次へ →</button></div>' +
+    '<div class="grid">' + run.ids.map((x, k) => '<button data-k="' + k + '" class="' + (run.ans[x] !== undefined ? 'done ' : '') + (run.flag[x] ? 'flag ' : '') + (k === i ? 'cur' : '') + '">' + (k + 1) + '</button>').join('') + '</div>' +
+    '<div class="legend">青＝解答済　オレンジ下線＝見直し　番号タップで移動</div>' +
+    '<button class="btn btn-sub" id="endBtn" style="margin-top:14px">試験を終了して採点する</button>';
+  // 1回目のタップで選択、選択中の選択肢をもう一度タップで次の問題へ
+  document.querySelectorAll('.choice').forEach((b) => b.onclick = () => {
+    const o = parseInt(b.dataset.o, 10);
+    if (run.ans[id] === o) { if (i < run.ids.length - 1) go(i + 1); return; }
+    run.ans[id] = o; save(); renderQ();
+  });
+  document.querySelectorAll('.grid button').forEach((b) => b.onclick = () => go(parseInt(b.dataset.k, 10)));
+  $('pv').onclick = () => go(i - 1);
+  $('nx').onclick = () => go(i + 1);
+  $('fl').onclick = () => { run.flag[id] = !run.flag[id]; save(); renderQ(); };
+  $('endBtn').onclick = () => {
+    const un = run.ids.length - Object.keys(run.ans).length, fl = Object.values(run.flag).filter(Boolean).length;
+    const b = $('endBtn');
+    if (b.dataset.arm) { finish(); return; }
+    b.dataset.arm = '1'; b.style.background = '#fee2e2'; b.style.color = '#b91c1c';
+    b.textContent = 'もう一度タップで採点' + (un ? '（未解答 ' + un + '問）' : '') + (fl ? '（見直し ' + fl + '問）' : '');
+  };
+}
+function go(k) { if (k < 0 || k >= run.ids.length) return; run.cur = k; save(); renderQ(); window.scrollTo(0, 0); }
+
+function finish() {
+  clearInterval(timerId);
+  let rec = {}; try { rec = JSON.parse(safeGet(REC_KEY) || '{}'); } catch (e) {}
+  const per = CATS.map(() => ({ n: 0, ok: 0 })), wrong = [];
+  run.ids.forEach((id) => {
+    const it = byId[id], ci = CATS.indexOf(it.cat), ok = run.ans[id] === it.ans - 1;
+    if (ci >= 0) { per[ci].n++; if (ok) per[ci].ok++; }
+    rec[id] = ok ? 'ok' : 'ng';
+    if (!ok) wrong.push(id);
+  });
+  safeSet(REC_KEY, JSON.stringify(rec));
+  const n = run.ids.length, ok = per.reduce((s, p) => s + p.ok, 0);
+  const total = Math.round((ok / n) * 1000), sc = per.map((p) => (p.n ? Math.round((p.ok / p.n) * 1000) : 0));
+  const pass = total >= 600;
+  let hist = []; try { hist = JSON.parse(safeGet(HIST_KEY) || '[]'); } catch (e) {}
+  const d = new Date();
+  hist.push({ date: (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'), total, s: sc, pass });
+  safeSet(HIST_KEY, JSON.stringify(hist.slice(-30)));
+  const result = run; run = null; safeDel(RUN_KEY);
+
+  $('app').innerHTML = '<div class="card">' +
+    '<div style="text-align:center;font-size:.85rem;color:var(--sub)">総合評価点（' + ok + ' / ' + n + ' 問正解）</div>' +
+    '<div class="big">' + total + '<span style="font-size:1rem"> / 1000</span></div>' +
+    '<div class="pass ' + (pass ? 'ok' : 'ng') + '">' + (pass ? '⭕ 合格ライン到達' : '❌ 合格ライン未達') + '</div>' +
+    CATS.map((c, i) => per[i].n ? '<div class="row"><div class="lab"><span>' + c + '（' + per[i].ok + '/' + per[i].n + '）</span><b>' + sc[i] + '点</b></div>' +
+      '<div class="meter"><i class="' + (sc[i] < 600 ? 'bad' : '') + '" style="width:' + sc[i] / 10 + '%"></i></div></div>' : '').join('') +
+    '<div class="note">本番はIRT（項目応答理論）で採点されるため、正答率と評価点は一致しません。目安として、科目A・Bとも7割程度を安定して取れれば安心です。<br>間違えた問題はクイズ画面の「間違いのみ」に反映されています。</div>' +
+    '<button class="btn btn-main" id="againBtn">もう一度受ける</button></div>' +
+    '<div class="review"><b style="font-size:.9rem">間違えた問題（' + wrong.length + '問）</b>' +
+    wrong.map((id) => {
+      const it = byId[id], order = result.orders[id], my = result.ans[id];
+      return '<details><summary>問' + (result.ids.indexOf(id) + 1) + '［' + esc(it.cat) + '］' + esc(it.q.replace(/```[\s\S]*?```/g, '（表）').slice(0, 60)) + '…</summary>' +
+        '<div class="q" style="font-size:.9rem;margin-top:8px">' + md(it.q) + '</div>' +
+        order.map((oi, pos) => '<div class="choice' + (oi === it.ans - 1 ? ' correct' : oi === my ? ' wrong' : '') + '" style="cursor:default">' + LABEL[pos] + '　' + esc(it.choices[oi]) + '</div>').join('') +
+        (my === undefined ? '<div style="font-size:.8rem;color:var(--ng)">未解答</div>' : '') +
+        '<div class="exp">' + md(it.exp || '') + '</div></details>';
+    }).join('') + '</div>';
+  $('againBtn').onclick = () => { renderStart(); window.scrollTo(0, 0); };
+  window.scrollTo(0, 0);
+}
+
+load();
+</script>
+</body>
+</html>
