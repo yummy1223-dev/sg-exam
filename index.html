@@ -35,7 +35,7 @@
   .lv2 { color:#a16207; background:#fef3c7; }
   .lv3 { color:#b91c1c; background:#fee2e2; }
   .q { font-size:1.05rem; font-weight:700; line-height:1.6; margin-bottom:16px; white-space:pre-wrap; }
-  .choice { display:block; width:100%; text-align:left; font-size:.95rem; line-height:1.5; padding:12px 14px; margin-bottom:8px;
+  .choice { display:block; width:100%; text-align:left; white-space:pre-wrap; font-size:.95rem; line-height:1.5; padding:12px 14px; margin-bottom:8px;
             border:1.5px solid #cbd5e1; border-radius:12px; background:#fff; color:var(--text); cursor:pointer; }
   .choice:disabled { cursor:default; }
   .choice.sel { border-color:var(--primary); background:#f0f9ff; font-weight:700; }
@@ -55,6 +55,8 @@
   .summary { text-align:center; font-size:.78rem; color:var(--sub); margin-top:12px; }
   .result { text-align:center; padding:12px 0; }
   .result .big { font-size:2rem; font-weight:800; margin:8px 0; }
+  .q.long { font-weight:400; font-size:.95rem; line-height:1.7; }
+  .srcline { display:block; margin-top:8px; font-size:.75rem; color:var(--sub); }
 </style>
 </head>
 <body>
@@ -261,7 +263,7 @@ function render() {
     '<div class="tags"><span class="cat">' + esc(it.cat) + '</span><span class="sub">' + esc(it.sub) + '</span>' +
     (it.fmt !== '小問' ? '<span class="fmt">' + esc(it.fmt) + '</span>' : '') +
     (it.lv ? '<span class="lv lv' + it.lv + '">' + (LV_LABEL[it.lv] || '難易度' + it.lv) + '</span>' : '') + '</div>' +
-    '<div class="q">' + md(it.q) + '</div>' +
+    '<div class="q' + (it.q.length > 200 ? ' long' : '') + '">' + md(it.q) + '</div>' +
     order.map((oi, pos) => '<button class="choice" data-o="' + oi + '">' + LABEL[pos] + '　' + esc(it.choices[oi]) + '</button>').join('') +
     '<div class="tapnote" id="tapnote">' + (ans[it.id] ? '' : '選択肢をタップ → もう一度タップで確定') + '</div>' +
     '<div class="exp" id="exp"></div>';
@@ -302,7 +304,7 @@ function showResult(it) {
     if (o === correct) b.classList.add('correct'); else if (o === a.o) b.classList.add('wrong');
   });
   const e = $('exp');
-  e.innerHTML = '<b class="head">' + (a.ok ? '⭕ 正解！' : '❌ 不正解（正解は ' + LABEL[order.indexOf(correct)] + '）') + '</b>' + md(it.exp || '') +
+  e.innerHTML = '<b class="head">' + (a.ok ? '⭕ 正解！' : '❌ 不正解（正解は ' + LABEL[order.indexOf(correct)] + '）') + '</b>' + md(it.exp || '') + (it.src ? '<span class="srcline">出典：' + esc(it.src) + '</span>' : '') +
     '<span class="go">' + (idx === list.length - 1 ? 'タップで結果を見る →' : 'タップで次へ →') + '</span>';
   e.classList.add('show', 'tap');
   e.onclick = goNext;

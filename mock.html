@@ -33,7 +33,7 @@
   .tag { font-size:.72rem; font-weight:700; padding:2px 10px; border-radius:999px; color:var(--primary); background:#e0f2fe; }
   .q { font-size:1rem; font-weight:700; line-height:1.65; margin-bottom:16px; white-space:pre-wrap; }
   pre.code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.82rem; font-weight:400; line-height:1.55; background:#0f172a; color:#e2e8f0; padding:12px; border-radius:10px; overflow-x:auto; margin:8px 0; white-space:pre; }
-  .choice { display:block; width:100%; text-align:left; font-size:.95rem; line-height:1.5; padding:12px 14px; margin-bottom:8px;
+  .choice { display:block; width:100%; text-align:left; white-space:pre-wrap; font-size:.95rem; line-height:1.5; padding:12px 14px; margin-bottom:8px;
             border:1.5px solid #cbd5e1; border-radius:12px; background:#fff; color:var(--text); cursor:pointer; }
   .choice.sel { border-color:var(--primary); background:#f0f9ff; font-weight:700; }
   .choice.correct { border-color:var(--ok); background:#dcfce7; }
@@ -62,6 +62,8 @@
   .review summary { font-size:.88rem; font-weight:700; cursor:pointer; line-height:1.5; }
   .review .exp { font-size:.85rem; line-height:1.65; margin-top:8px; padding:10px; background:#f8fafc; border-radius:10px; }
   select { font-size:.9rem; padding:10px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; width:100%; margin-top:6px; }
+  .q.long { font-weight:400; font-size:.95rem; line-height:1.7; }
+  .srcline { display:block; margin-top:8px; font-size:.75rem; color:var(--sub); }
 </style>
 </head>
 <body>
@@ -120,7 +122,7 @@ function parseQuestions(text) {
   const h = rows[0].map((x) => x.trim());
   const col = { no: findCol(h, ['No', 'NO', 'no', '番号', 'ID']), cat: findCol(h, ['分野', 'カテゴリ']), sub: findCol(h, ['中分類']),
     fmt: findCol(h, ['形式']), q: findCol(h, ['問題文', '問題']), c: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => findCol(h, ['選択肢' + n, '選択' + n])),
-    ans: findCol(h, ['正解', '答え']), exp: findCol(h, ['解説']) };
+    ans: findCol(h, ['正解', '答え']), exp: findCol(h, ['解説']), src: findCol(h, ['出典']) };
   if (col.q < 0 || col.ans < 0) throw new Error('見出し行に「問題文」「正解」の列が見つかりません');
   const get = (r, i) => (i >= 0 ? (r[i] || '').trim() : '');
   const out = [];
@@ -132,7 +134,7 @@ function parseQuestions(text) {
     if (choices.length < 2 || !choices.every(Boolean) || !(a >= 1 && a <= choices.length)) return;
     const no = get(r, col.no);
     out.push({ id: no ? 'n' + no : 'q' + q, cat: get(r, col.cat), sub: get(r, col.sub), fmt: get(r, col.fmt) || '小問',
-               q, choices, ans: a, exp: get(r, col.exp) });
+               q, choices, ans: a, exp: get(r, col.exp), src: get(r, col.src) });
   });
   return out;
 }
@@ -201,7 +203,7 @@ function renderQ() {
   $('app').innerHTML =
     '<div class="bar"><span>問' + (i + 1) + ' / ' + run.ids.length + '　<span style="color:var(--sub)">解答済 ' + answered + '</span></span><span id="timer">残り ' + fmtTime(run.endAt - Date.now()) + '</span></div>' +
     '<div class="card"><div class="tags"><span class="tag">' + esc(it.cat) + '</span>' + '</div>' +
-    '<div class="q">' + md(it.q) + '</div>' +
+    '<div class="q' + (it.q.length > 200 ? ' long' : '') + '">' + md(it.q) + '</div>' + (it.src ? '<span class="srcline" style="margin:0 0 10px">出典：' + esc(it.src) + '</span>' : '') +
     order.map((oi, pos) => '<button class="choice' + (sel === oi ? ' sel' : '') + '" data-o="' + oi + '">' + LABEL[pos] + '　' + esc(it.choices[oi]) + '</button>').join('') +
     '<div style="text-align:center;font-size:.75rem;color:var(--sub)">' + (sel === undefined ? '選択肢をタップで解答' : (i < run.ids.length - 1 ? '選んだ選択肢をもう一度タップで次へ' : '最後の問題です')) + '</div>' +
     '</div>' +
@@ -263,10 +265,10 @@ function finish() {
     wrong.map((id) => {
       const it = byId[id], order = result.orders[id], my = result.ans[id];
       return '<details><summary>問' + (result.ids.indexOf(id) + 1) + '［' + esc(it.cat) + '］' + esc(it.q.replace(/```[\s\S]*?```/g, '（表）').slice(0, 60)) + '…</summary>' +
-        '<div class="q" style="font-size:.9rem;margin-top:8px">' + md(it.q) + '</div>' +
+        '<div class="q' + (it.q.length > 200 ? ' long' : '') + '" style="font-size:.9rem;margin-top:8px">' + md(it.q) + '</div>' +
         order.map((oi, pos) => '<div class="choice' + (oi === it.ans - 1 ? ' correct' : oi === my ? ' wrong' : '') + '" style="cursor:default">' + LABEL[pos] + '　' + esc(it.choices[oi]) + '</div>').join('') +
         (my === undefined ? '<div style="font-size:.8rem;color:var(--ng)">未解答</div>' : '') +
-        '<div class="exp">' + md(it.exp || '') + '</div></details>';
+        '<div class="exp">' + md(it.exp || '') + (it.src ? '<span class="srcline">出典：' + esc(it.src) + '</span>' : '') + '</div></details>';
     }).join('') + '</div>';
   $('againBtn').onclick = () => { renderStart(); window.scrollTo(0, 0); };
   window.scrollTo(0, 0);
