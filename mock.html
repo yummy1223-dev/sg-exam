@@ -75,7 +75,7 @@
 <div id="app"></div>
 
 <script>
-async function fetchRetry(u){let e;for(let i=0;i<3;i++){try{return await fetch(u);}catch(x){e=x;await new Promise(r=>setTimeout(r,800));}}throw e;}
+async function fetchRetry(u,o){let e;for(let i=0;i<3;i++){try{return await fetch(u,o);}catch(x){e=x;await new Promise(r=>setTimeout(r,800));}}throw e;}
 // ★ index.html と同じURLを貼る（空なら questions.csv を読む）
 const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQHU5_qoNfnl8KSZeRV1CSd4su3_4Pn9-fGkzeW7sJy3PB9xv1mLsO9a9-kdkSDd_KHxKIZvCgcMGs9/pub?gid=0&single=true&output=csv';
 const LOCAL_CSV = 'questions.csv';
@@ -142,14 +142,30 @@ function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.cla
 
 let all = [], byId = {}, run = null, timerId = null;
 
+// シートの問題に加えて読む，このリポジトリ内の問題ファイル（IPA公開問題など）。増やすときはここに足す
+const EXTRA_CSVS = ['questions_ipa.csv'];
+// 追加分のIDは x で始め，シートのNoと重なっても混ざらないようにする。シートに同じ問題文があればシートを優先する
+async function withExtra(base, parse) {
+  const out = base.slice(), seen = new Set(base.map((x) => x.q)); let failed = 0;
+  for (const f of EXTRA_CSVS) {
+    const key = 'sg_extra_' + f; let text = null;
+    try { const r = await fetchRetry(f, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); text = await r.text(); parse(text); safeSet(key, text); }
+    catch (e) { text = safeGet(key); }
+    if (!text) { failed++; continue; }
+    parse(text).forEach((x) => { if (!seen.has(x.q)) { seen.add(x.q); x.id = 'x' + x.id.slice(1); out.push(x); } });
+  }
+  return { list: out, failed };
+}
+
 async function load() {
   const url = SHEET_CSV_URL ? SHEET_CSV_URL + (SHEET_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now() : LOCAL_CSV;
   let text = null;
   try { const res = await fetchRetry(url); if (!res.ok) throw new Error('HTTP ' + res.status); text = await res.text(); safeSet(CACHE_KEY, text); }
   catch (e) { text = safeGet(CACHE_KEY); if (!text) { setStatus('読み込みに失敗しました: ' + e.message, true); return; } }
-  try { all = parseQuestions(text); } catch (e) { setStatus(e.message, true); return; }
+  let failed = 0;
+  try { const m = await withExtra(parseQuestions(text), parseQuestions); all = m.list; failed = m.failed; } catch (e) { setStatus(e.message, true); return; }
   all.forEach((x) => (byId[x.id] = x));
-  setStatus('問題プール ' + all.length + '問（' + CATS.map((c) => c + ' ' + all.filter((x) => x.cat === c).length).join('／') + '）');
+  setStatus('問題プール ' + all.length + '問（' + CATS.map((c) => c + ' ' + all.filter((x) => x.cat === c).length).join('／') + '）' + (failed ? '（追加分を読み込めませんでした）' : ''), failed > 0);
   try { run = JSON.parse(safeGet(RUN_KEY) || 'null'); } catch (e) { run = null; }
   if (run && run.ids.every((id) => byId[id]) && !run.done) { startTimer(); renderQ(); } else { run = null; renderStart(); }
 }

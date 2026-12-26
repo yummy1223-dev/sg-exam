@@ -87,7 +87,7 @@
 <div class="summary"><button class="chip" id="resetBtn">学習記録をリセット</button></div>
 
 <script>
-async function fetchRetry(u){let e;for(let i=0;i<3;i++){try{return await fetch(u);}catch(x){e=x;await new Promise(r=>setTimeout(r,800));}}throw e;}
+async function fetchRetry(u,o){let e;for(let i=0;i<3;i++){try{return await fetch(u,o);}catch(x){e=x;await new Promise(r=>setTimeout(r,800));}}throw e;}
 // ★ スプレッドシートを「ウェブに公開」したCSVのURLをここに貼る（空なら questions.csv を読む）
 const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQHU5_qoNfnl8KSZeRV1CSd4su3_4Pn9-fGkzeW7sJy3PB9xv1mLsO9a9-kdkSDd_KHxKIZvCgcMGs9/pub?gid=0&single=true&output=csv';
 const LOCAL_CSV = 'questions.csv';
@@ -170,6 +170,21 @@ function parseQuestions(text) {
 
 function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
 
+// シートの問題に加えて読む，このリポジトリ内の問題ファイル（IPA公開問題など）。増やすときはここに足す
+const EXTRA_CSVS = ['questions_ipa.csv'];
+// 追加分のIDは x で始め，シートのNoと重なっても混ざらないようにする。シートに同じ問題文があればシートを優先する
+async function withExtra(base, parse) {
+  const out = base.slice(), seen = new Set(base.map((x) => x.q)); let failed = 0;
+  for (const f of EXTRA_CSVS) {
+    const key = 'sg_extra_' + f; let text = null;
+    try { const r = await fetchRetry(f, { cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); text = await r.text(); parse(text); safeSet(key, text); }
+    catch (e) { text = safeGet(key); }
+    if (!text) { failed++; continue; }
+    parse(text).forEach((x) => { if (!seen.has(x.q)) { seen.add(x.q); x.id = 'x' + x.id.slice(1); out.push(x); } });
+  }
+  return { list: out, failed };
+}
+
 async function load() {
   const url = SHEET_CSV_URL ? SHEET_CSV_URL + (SHEET_CSV_URL.includes('?') ? '&' : '?') + 't=' + Date.now() : LOCAL_CSV;
   try {
@@ -179,15 +194,16 @@ async function load() {
     const p = parseQuestions(text);
     if (!p.list.length) throw new Error('問題が0件でした');
     safeSet(CACHE_KEY, text);
-    setStatus((SHEET_CSV_URL ? 'スプレッドシートから' : 'questions.csvから') + p.list.length + '問を読み込みました' +
-              (p.skipped ? '（形式エラーで読み飛ばした行: ' + p.skipped + '）' : ''), p.skipped > 0);
-    start(p.list);
+    const m = await withExtra(p.list, (s) => parseQuestions(s).list);
+    setStatus(m.list.length + '問を読み込みました（シート ' + p.list.length + '／追加分 ' + (m.list.length - p.list.length) + '）' +
+              (p.skipped ? '（形式エラーで読み飛ばした行: ' + p.skipped + '）' : '') + (m.failed ? '（追加分を読み込めませんでした）' : ''), p.skipped > 0 || m.failed > 0);
+    start(m.list);
   } catch (e) {
     const cached = safeGet(CACHE_KEY);
     if (cached) {
       try {
         const p = parseQuestions(cached);
-        if (p.list.length) { setStatus('オフライン：前回取得した' + p.list.length + '問を表示中'); start(p.list); return; }
+        if (p.list.length) { const m = await withExtra(p.list, (s) => parseQuestions(s).list); setStatus('オフライン：前回取得した' + m.list.length + '問を表示中'); start(m.list); return; }
       } catch (e2) {}
     }
     setStatus('読み込みに失敗しました: ' + e.message + '（公開したURLから開いてください）', true);
